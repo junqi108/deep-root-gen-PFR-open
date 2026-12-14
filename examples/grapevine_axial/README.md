@@ -1,0 +1,29 @@
+# Grapevine root grids for FruitCropXL axial hydraulics
+
+Run from the DeepRootGen checkout with the project's Python 3.10 environment. Download the unmodified `DATA.zip` from [Grapevine3D mature vines (Zenodo 17637194, CC BY 4.0)](https://doi.org/10.5281/zenodo.17637194). The generator verifies the archive checksum. Matplotlib is available through the project’s plotting dependencies.
+
+```bash
+PYTHONPATH=. MPLBACKEND=Agg python scripts/data/grapevine_axial_example.py \
+  /path/to/DATA.zip /path/to/output
+PYTHONPATH=. pytest -q tests/test_grapevine_axial_example.py tests/test_voxel_aggregation.py tests/test_grapevine3d_grid.py
+```
+
+The three CSVs are directly usable under FruitCropXL `Model_input/`. Install `grapevine-axial-tree.json` under `Model_scenarios/`. The generator also writes `grapevine-biomass.png` with depth, plan and distance-from-trunk summaries and `source-voxel-totals.csv` with each vine’s digitized and retained length and estimated mass before normalization.
+
+## Evidence and assumptions
+
+| Component | Source and treatment |
+| --- | --- |
+| Structural geometry | Three winter-excavated 48-year-old Riesling/5C vines at Oestrich-Winkel. Fichtl and Friedel's [mature-vine archive](https://doi.org/10.5281/zenodo.17637194) provides the digitized polyline points and branching labels. The excavation stopped at 1.6 m along row, 2.0 m across row and 1.5 m depth. The example clips again to one 1.3 m × 1.9 m planting footprint and the same 1.5 m depth. Each vine has equal weight after clipping and normalization. |
+| Coordinates | Use RSML stem point 2 as the soil-plane and trunk-origin proxy, exclude the stem, and invert RSML depth for FruitCropXL. The raw digitizer axes documented in the archive map to RSML x from raw y (along-row), y from negative raw z (across-row) and z from raw x (depth). The sides of the example are defined by this local frame. |
+| Structural volume and density | The article reports diameter measurements, while the public RSML and raw digitizer records provide geometry without segment diameters. Assign cylindrical proxy diameters of 25, 8, 3.5 and 2 mm to primary through quaternary labels and a common illustrative dry tissue density of 0.35 g cm⁻³. The existing `aggregate_root_grid` splits each segment across voxel faces and weights fragments by πd²L/4 and density. A common density cancels from the normalized fractions. The CSV length is mean retained digitized woody length, and diameter is the corresponding volume-equivalent diameter. Normalization changes the dry mass target while leaving those two geometry descriptors in their original scale. |
+| Fine roots | The winter excavation missed unsuberised roots. The [96-vine whole-plant archive](https://doi.org/10.5281/zenodo.15632062) records younger vines across four sampling times and offers geometric context. It lacks a diameter-based mature growing-season fine-root map. Use a synthetic upper-profile distribution `(depth_cm + 15) * exp(-depth_cm / 35 - hypot(x_cm / 65, y_cm / 75))`, evaluated at voxel centres. Shallow concentration and the deep tail are qualitative assumptions informed by published observations of actively growing grapevine roots. Lateral scales are set by the planting footprint. [Mahmud, diurnal root-growth studies](https://researchoutput.csu.edu.au/ws/portalfiles/portal/91130359/Mahmud_Kare_Palwan_thesis.pdf) |
+| Biomass targets | Transfer the configured Sauvignon blanc FruitCropXL stocks of 2,100,000 mg total dry mass and 20% fine fraction. The local Wagga Wagga Big Dig whole-vine control harvests give a mean small-root share of 20.1% over 44 complete vine × date records, including the separate rootstock category in the denominator. “Small Roots” is a dry-weight comparison category. Its biological equivalence to absorptive fine roots is uncertain. The fraction is used as context for the existing model setting. |
+| Hydraulic tree | Construct a shared collar and one sidecar node per voxel, linked by face-adjacent paths biased toward structural mass when choosing between equally short paths. Edge resistance is 0.001 MPa·s·mg⁻¹ per metre of model edge. Topology, radial port placement and resistance are engineering assumptions. The sidecar retains original CSV IDs and voxel depths, which FruitCropXL checks on import. |
+| Soil and water | Use 4 × 4 × 5 rectangular voxels with positive widths and zero-based layers. Retain the apple grid's soil column format and basic retention and nitrogen constants, with illustrative air-entry 0.035 kPa⁻¹ and saturated conductivity 20 mm h⁻¹. Uniform −0.1 MPa, vertical −0.6 to −0.1 MPa in 0.125 MPa increments, and horizontal −0.6 MPa at y < 0 and −0.1 MPa at y > 0. |
+
+Fine and structural masses are normalized independently to **420 g** and **1,680 g**. In the default grid the upper 30 cm contains about 35% of assigned fine mass and 68% of assigned structural mass. Corresponding shares at 60–150 cm are about 35% and 12%. Plan and trunk-distance plots use voxel centres, with the innermost centres 28.8 cm from the origin at this resolution. The observed material is spatially truncated, and both the estimated class masses and hydraulic responses are illustrative.
+
+The source study describes the excavation, missing fine roots and its own hydraulic model. [Fichtl et al., *New Phytologist*](https://doi.org/10.1111/nph.71727)
+
+The matching apple input is `Exp2024_Friend_Motueka_FOPS_FullRootGrid.csv` in FruitCropXL. Its preprocessing example is `Apple/appleRoot/Adding-soil-information-to-rootData/finalCode/example_generate_rootGrid_layerRange.py` in the architecture-preparation repository. The example here calls the existing `grapevine3d_grid.read_vine` and `aggregate_root_grid` functions. It writes active model masses in **mg** and coordinates in **cm**, following the FruitCropXL initializer and coordinate scale.
